@@ -113,7 +113,7 @@ function render(){
  $("#coinFeed").querySelectorAll(".coin-row").forEach(el=>el.onclick=()=>{const [chain,address]=el.dataset.key.split(":");const x=data.find(z=>z.chain===chain&&z.address.toLowerCase()===address.toLowerCase());if(x)showChart(x)});
  $("#coinFeed").querySelectorAll(".fomo-trade-link").forEach(el=>el.onclick=e=>{e.preventDefault();e.stopPropagation();const x=data.find(z=>z.chain+":"+z.address.toLowerCase()===el.dataset.fomoKey);if(x)showChart(x);$("#setups").scrollIntoView({behavior:"smooth",block:"start"})});
 }
-let activeTf="minute",activeAgg="5",priceChart=null,candleSeries=null,chartResizeObserver=null,livePriceTimer=null;
+let activeTf="minute",activeAgg="5",priceChart=null,candleSeries=null,chartResizeObserver=null,livePriceTimer=null,lastChartCandle=null;
 const NETWORKS={ethereum:"eth",eth:"eth",bsc:"bsc",base:"base",solana:"solana",arbitrum:"arbitrum",optimism:"optimism",polygon:"polygon_pos",polygon_pos:"polygon_pos",avalanche:"avax",avax:"avax",fantom:"ftm",sonic:"sonic",sui:"sui",ton:"ton",aptos:"aptos",linea:"linea",blast:"blast",zksync:"zksync",scroll:"scroll",opbnb:"op_bnb",mantle:"mantle",cronos:"cronos"};
 const BIRDEYE_CHAIN_MAP={ethereum:"ethereum",eth:"ethereum",bsc:"bsc",base:"base",solana:"solana",arbitrum:"arbitrum",optimism:"optimism",polygon:"polygon",polygon_pos:"polygon",avalanche:"avalanche",avax:"avalanche",sui:"sui",aptos:"aptos",mantle:"mantle",hyperevm:"hyperevm",zksync:"zksync",monad:"monad",robinhood:"robinhood",arc:"arc",fogo:"fogo",megaeth:"megaeth"};
 const birdeyeInterval=()=>activeTf==="minute"?(activeAgg==="1"?"1m":activeAgg==="5"?"5m":"15m"):(activeAgg==="1"?"1H":"4H");
@@ -124,6 +124,7 @@ function renderMarkedChart(x,ohlcv){
  priceChart=LightweightCharts.createChart(mount,{width:mount.clientWidth,height:mount.clientHeight,layout:{background:{color:"#090711"},textColor:"#a49bb5"},grid:{vertLines:{color:"#191424"},horzLines:{color:"#191424"}},rightPriceScale:{borderColor:"#292135"},timeScale:{borderColor:"#292135",timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
  candleSeries=priceChart.addCandlestickSeries({upColor:"#15c978",downColor:"#ff624f",borderVisible:false,wickUpColor:"#15c978",wickDownColor:"#ff624f"});
  candleSeries.setData(ohlcv);
+ lastChartCandle=ohlcv.length?ohlcv[ohlcv.length-1]:null;
  const s=setupFor(x), levels=[
  {price:s.entryLow,color:"#7cfc9b",title:"ENTRY"},
  {price:s.stop,color:"#ff6b62",title:"STOP"},
@@ -159,11 +160,12 @@ function startLivePrice(x){
    if(row)row.priceUsd=selected.priceUsd;
    const seconds=({ "1s":1,"15s":15,"30s":30,"1m":60,"5m":300,"15m":900,"1H":3600,"4H":14400 })[birdeyeInterval()]||60;
    if(candleSeries){
-    const prior=candleSeries.data?.()?.slice(-1)?.[0];
+    const prior=lastChartCandle;
     const stamp=Math.floor((Number(p.updateUnixTime)||Date.now()/1000)/seconds)*seconds;
     const time=prior&&stamp<prior.time?prior.time:stamp;
     const open=prior&&prior.time===time?prior.open:(prior?.close||selected.priceUsd);
-    candleSeries.update({time,open,high:Math.max(open,selected.priceUsd,prior&&prior.time===time?prior.high:0),low:Math.min(open,selected.priceUsd,prior&&prior.time===time?prior.low:open),close:selected.priceUsd});
+    lastChartCandle={time,open,high:Math.max(open,selected.priceUsd,prior&&prior.time===time?prior.high:0),low:Math.min(open,selected.priceUsd,prior&&prior.time===time?prior.low:open),close:selected.priceUsd};
+    candleSeries.update(lastChartCandle);
    }
    $("#chartMeta").textContent=x.chain+" · "+price(selected.priceUsd)+" · "+(Number(p.priceChange24h)>=0?"+":"")+Number(p.priceChange24h||0).toFixed(2)+"% in 24h · Birdeye live";
    render();
