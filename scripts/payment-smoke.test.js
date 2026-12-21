@@ -21,7 +21,7 @@ test("card and PayPal checkout require enabled methods", () => {
 test("manual bank and crypto transfers require enabled accounts and unique references", () => {
   assert.match(server, /readAccounts\(\)\[method\]\?\.enabled/);
   assert.match(server, /SELECT id FROM payments WHERE provider=\? AND external_id=\?/);
-  for (const method of ["bank", "binance", "crypto", "mpesa"]) {
+  for (const method of ["bank", "binance", "crypto", "mpesa", "airtel"]) {
     assert.ok(server.includes('"'+method+'"'), "missing manual method "+method);
   }
 });
