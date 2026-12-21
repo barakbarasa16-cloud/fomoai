@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const server = readFileSync("server-payments.js", "utf8");
 const pricing = readFileSync("public/pricing.html", "utf8");
+const admin = readFileSync("public/admin.html", "utf8");
 
 test("Stripe webhook receives raw body before JSON parsing", () => {
   const raw = server.indexOf('app.use("/api/stripe/webhook",express.raw({type:"application/json"}));');
@@ -30,4 +31,12 @@ test("manual payments remain pending until admin approval", () => {
   assert.match(server, /"manual_pending"/);
   assert.match(server, /manual-payments\/:id\/approve/);
   assert.match(server, /manual-payments\/:id\/reject/);
+});
+
+test("Airtel Money is configurable and visible in checkout and admin", () => {
+  assert.match(server, /airtel:\{enabled:false,label:"Airtel Money"/);
+  assert.match(server, /"airtel"\]\?\.includes\(method\)/);
+  assert.match(pricing, /Pay with Airtel Money/);
+  assert.match(admin, /airtel_enabled/);
+  assert.match(admin, /value="airtel"/);
 });
