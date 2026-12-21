@@ -1,0 +1,19 @@
+name: FOMOAI Birdeye integration checks
+on:
+  push:
+    branches: ["feature/birdeye-market-data"]
+  pull_request:
+    branches: ["Fomoai"]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check birdeye-routes.js
+      - run: node --check server.js
+      - run: node --check server-payments.js
+      - run: node --check live-ws.js
+      - run: node --check public/app.js
