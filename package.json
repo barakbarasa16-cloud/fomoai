@@ -9,6 +9,7 @@
     "start": "node --import=./live-ws.js server-payments.js"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "bcryptjs": "^3.0.2",
     "better-sqlite3": "^11.8.1",
     "dotenv": "^16.4.7",
