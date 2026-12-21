@@ -1,4 +1,5 @@
 import express from "express";
+import { registerBirdeyeRoutes } from "./birdeye-routes.js";
 import dotenv from "dotenv";
 import Stripe from "stripe";
 import Database from "better-sqlite3";
@@ -58,4 +59,6 @@ app.post("/api/admin/payment-settings",auth,isAdmin,(req,res)=>{const a=req.body
 app.get("/api/admin/manual-payments",auth,isAdmin,(req,res)=>res.json(db.prepare("SELECT p.*,u.name,u.email,u.plan FROM payments p LEFT JOIN users u ON u.id=p.user_id WHERE p.status='manual_pending' ORDER BY p.id DESC").all()));
 app.post("/api/admin/manual-payments/:id/approve",auth,isAdmin,(req,res)=>{const p=db.prepare("SELECT * FROM payments WHERE id=? AND status='manual_pending'").get(req.params.id);if(!p)return res.status(404).json({error:"Payment not found"});db.prepare("UPDATE payments SET status='paid' WHERE id=?").run(p.id);db.prepare("UPDATE users SET paid=1,provider=?,plan=? WHERE id=?").run(p.provider,p.amount>=100?"VIP":"Normal",p.user_id);res.json({ok:true})});
 app.post("/api/admin/manual-payments/:id/reject",auth,isAdmin,(req,res)=>{const p=db.prepare("SELECT id FROM payments WHERE id=? AND status='manual_pending'").get(req.params.id);if(!p)return res.status(404).json({error:"Payment not found"});db.prepare("UPDATE payments SET status='rejected' WHERE id=?").run(p.id);res.json({ok:true})});
+registerBirdeyeRoutes(app, auth);
+
 app.listen(PORT,()=>console.log(`FOMOAI running on ${BASE_URL}`));
