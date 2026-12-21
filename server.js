@@ -1,4 +1,5 @@
 import express from "express";
+import { registerBirdeyeRoutes } from "./birdeye-routes.js";
 import dotenv from "dotenv";
 import Stripe from "stripe";
 import Database from "better-sqlite3";
@@ -46,4 +47,6 @@ app.get("/api/me",auth,(req,res)=>{const u=db.prepare("SELECT id,name,email,plan
 app.get("/api/admin/stats",auth,isAdmin,(req,res)=>{const users=db.prepare("SELECT COUNT(*) c FROM users").get().c,vip=db.prepare("SELECT COUNT(*) c FROM users WHERE plan='VIP'").get().c,paid=db.prepare("SELECT COUNT(*) c FROM users WHERE paid=1").get().c;res.json({users,vip,paid,normal:users-vip,settings:Object.fromEntries(db.prepare("SELECT key,value FROM settings").all().map(x=>[x.key,x.value]))})});
 app.get("/api/admin/users",auth,isAdmin,(req,res)=>res.json(db.prepare("SELECT id,name,email,plan,paid,provider,free_uses,created_at FROM users ORDER BY id DESC").all()));
 app.post("/api/admin/settings",auth,isAdmin,(req,res)=>{for(const k of ["normal_fee","vip_fee","scanner_threshold","free_usage_limit"])if(req.body?.[k]!=null)setS.run(k,String(req.body[k]));res.json({ok:true})});
+registerBirdeyeRoutes(app, auth);
+
 app.listen(PORT,()=>console.log(`FOMOAI running on ${BASE_URL}`));
