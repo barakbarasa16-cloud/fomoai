@@ -63,7 +63,7 @@ export function registerBirdeyeRoutes(app, auth) {
     const sortBy = String(req.query.sort_by || "volume_24h_usd");
     if (!MEME_SORTS.has(sortBy)) return res.status(400).json({ error: "Unsupported meme-list sort field." });
     const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit || "100", 10) || 100));
-    const offset = Math.max(0, Math.min(10000, Number.parseInt(req.query.offset || "0", 10) || 0));
+    const offset = Math.max(0, Math.min(9900, Number.parseInt(req.query.offset || "0", 10) || 0));
     try {
       const body = await birdeyeGet("/defi/v3/token/meme/list", chain, {
         sort_by: sortBy,
