@@ -35,7 +35,7 @@ test("manual payments remain pending until admin approval", () => {
 
 test("Airtel Money is configurable and visible in checkout and admin", () => {
   assert.match(server, /airtel:\{enabled:false,label:"Airtel Money"/);
-  assert.match(server, /"airtel"\]\?\.includes\(method\)/);
+  assert.match(server, /allowed=\[[^\]]*"airtel"[^\]]*\]\.includes\(method\)/);
   assert.match(pricing, /Pay with Airtel Money/);
   assert.match(admin, /airtel_enabled/);
   assert.match(admin, /value="airtel"/);
