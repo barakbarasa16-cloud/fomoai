@@ -81,6 +81,33 @@ export function registerBirdeyeRoutes(app, auth) {
     }
   });
 
+  app.get("/api/birdeye/price", auth, async (req, res) => {
+    const apiKey = process.env.BIRDEYE_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: "Birdeye is not configured. Add BIRDEYE_API_KEY to the server environment." });
+    const chain = String(req.query.chain || "solana").toLowerCase();
+    const address = String(req.query.address || "").trim();
+    if (!SUPPORTED_CHAINS.has(chain)) return res.status(400).json({ error: "Unsupported Birdeye chain." });
+    if (!address || address.length > 128 || !/^[a-zA-Z0-9._:-]+$/.test(address)) return res.status(400).json({ error: "A valid token address is required." });
+    try {
+      const body = await birdeyeGet("/defi/price", chain, { address, include_liquidity: "true" }, apiKey);
+      const data = body.data || {};
+      if (!Number.isFinite(Number(data.value))) return res.status(404).json({ error: "Birdeye has no current price for this token." });
+      res.set("Cache-Control", "private, max-age=5, stale-while-revalidate=5");
+      res.json({
+        provider: "birdeye", chain, address,
+        price: Number(data.value),
+        liquidityUsd: Number(data.liquidity || 0),
+        priceChange24h: Number(data.priceChange24h || 0),
+        updatedAt: data.updateHumanTime || new Date().toISOString(),
+        updateUnixTime: Number(data.updateUnixTime || 0)
+      });
+    } catch (error) {
+      console.error("Birdeye price:", error.message);
+      res.status(error.status === 401 || error.status === 403 || error.status === 429 ? error.status : 502)
+        .json({ error: error.message || "Birdeye price is temporarily unavailable." });
+    }
+  });
+
   app.get("/api/birdeye/ohlcv", auth, async (req, res) => {
     const apiKey = process.env.BIRDEYE_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "Birdeye is not configured. Add BIRDEYE_API_KEY to the server environment." });
